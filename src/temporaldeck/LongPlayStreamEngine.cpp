@@ -365,6 +365,7 @@ void LongPlayStreamEngine::setDesiredWindow(std::uint64_t frame, bool loop,
                                             std::uint64_t loopStartFrame,
                                             std::uint64_t loopEndFrameExclusive) {
   desiredWindowSequence.fetch_add(1u, std::memory_order_acq_rel);
+  std::atomic_thread_fence(std::memory_order_acq_rel);
   desiredFrame.store(frame, std::memory_order_relaxed);
   desiredLoop.store(loop, std::memory_order_relaxed);
   desiredLoopStartFrame.store(loopStartFrame, std::memory_order_relaxed);
@@ -589,6 +590,7 @@ void LongPlayStreamEngine::workerLoop() {
       requestedLoop = desiredLoop.load(std::memory_order_relaxed);
       requestedLoopStart = desiredLoopStartFrame.load(std::memory_order_relaxed);
       requestedLoopEndExclusive = desiredLoopEndFrameExclusive.load(std::memory_order_relaxed);
+      std::atomic_thread_fence(std::memory_order_acquire);
       requestSequence1 = desiredWindowSequence.load(std::memory_order_acquire);
     } while (requestSequence0 != requestSequence1 || (requestSequence1 & 1u));
 

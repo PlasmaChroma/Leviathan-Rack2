@@ -389,6 +389,7 @@ struct TDScope final : Module {
     stationaryHold = phase == temporaldeck_expander::LAG_DRAG_PHASE_HOLD;
     // Publish drag request as a coherent snapshot for process-thread reads.
     uiLagDragSeq.fetch_add(1u, std::memory_order_release); // begin write (odd)
+    std::atomic_thread_fence(std::memory_order_acq_rel);
     uiLagDragActive.store(active, std::memory_order_relaxed);
     uiLagDragStationaryHold.store(active && stationaryHold, std::memory_order_relaxed);
     uiLagDragPhase.store(phase, std::memory_order_relaxed);
@@ -470,6 +471,7 @@ struct TDScope final : Module {
         uint32_t phase = uiLagDragPhase.load(std::memory_order_relaxed);
         float samples = uiLagDragSamples.load(std::memory_order_relaxed);
         float velocity = uiLagDragVelocity.load(std::memory_order_relaxed);
+        std::atomic_thread_fence(std::memory_order_acquire);
         uint32_t seq1 = uiLagDragSeq.load(std::memory_order_acquire);
         if (seq0 == seq1 && (seq1 & 1u) == 0u) {
           lagDragActive = active;

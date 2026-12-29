@@ -371,6 +371,7 @@ void IntegralFlux::publishPreviewState(PreviewSharedState& shared, float riseTim
 	FunctionShapeMode shapeMode, bool interactiveRecent) {
 	// Sequence-lock publication keeps all curve fields from one engine update.
 	shared.version.fetch_add(1u, std::memory_order_acq_rel);
+	std::atomic_thread_fence(std::memory_order_acq_rel);
 	shared.riseTime.store(riseTime, std::memory_order_relaxed);
 	shared.fallTime.store(fallTime, std::memory_order_relaxed);
 	shared.curveSigned.store(curveSigned, std::memory_order_relaxed);
@@ -381,6 +382,7 @@ void IntegralFlux::publishPreviewState(PreviewSharedState& shared, float riseTim
 
 void IntegralFlux::publishPreviewDot(PreviewSharedState& shared, bool visible, float xNorm, float yNorm) {
 	shared.dotVersion.fetch_add(1u, std::memory_order_acq_rel);
+	std::atomic_thread_fence(std::memory_order_acq_rel);
 	shared.dotXNorm.store(clampf(xNorm, 0.f, 1.f), std::memory_order_relaxed);
 	shared.dotYNorm.store(clampf(yNorm, 0.f, 1.f), std::memory_order_relaxed);
 	shared.dotVisible.store(visible ? uint8_t(1) : uint8_t(0), std::memory_order_relaxed);
@@ -460,6 +462,7 @@ void IntegralFlux::getPreviewState(int channel, float& riseTime, float& fallTime
 		curveSigned = shared.curveSigned.load(std::memory_order_relaxed);
 		shapeMode = functionShapeModeFromStoredInt(shared.shapeMode.load(std::memory_order_relaxed));
 		interactiveRecent = shared.interactiveRecent.load(std::memory_order_relaxed) != 0;
+		std::atomic_thread_fence(std::memory_order_acquire);
 		curveEnd = shared.version.load(std::memory_order_acquire);
 	} while (curveBegin != curveEnd || (curveEnd & 1u) != 0u);
 	version = curveEnd >> 1u;
@@ -474,6 +477,7 @@ void IntegralFlux::getPreviewState(int channel, float& riseTime, float& fallTime
 		dotXNorm = shared.dotXNorm.load(std::memory_order_relaxed);
 		dotYNorm = shared.dotYNorm.load(std::memory_order_relaxed);
 		dotVisible = shared.dotVisible.load(std::memory_order_relaxed) != 0;
+		std::atomic_thread_fence(std::memory_order_acquire);
 		dotEnd = shared.dotVersion.load(std::memory_order_acquire);
 	} while (dotBegin != dotEnd || (dotEnd & 1u) != 0u);
 }
